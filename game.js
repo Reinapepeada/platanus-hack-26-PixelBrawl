@@ -4,17 +4,20 @@ const W = 800, H = 600;
 const GRAVITY = 980, SPEED = 220, JUMP = -420, LIVES = 3;
 const DASH_CD = 900, FATIGUE_MS = 1000, INVULN_MS = 1200, EXHAUST_RECOVER = 35;
 const BUFF_POWER_DUR = 10000, BUFF_SPEED_DUR = 10000, BUFF_REGEN_DUR = 8000, BUFF_GUARD_DUR = 9000;
+const SQ = 'square', TR = 'triangle', SW = 'sawtooth', FM = 'monospace';
+const MATCH_TIME_MS = 180000;
+const SPEED_TIME_BOOST_RATE = 0.00000145, SPEED_TIME_BOOST_MAX = 0.34, SPEED_TIME_BOOST_FINAL_BONUS = 0.05;
 
 const BUFF_KEYS = ['power', 'speed', 'regen', 'guard'];
 const AURA_KEYS = ['guard', 'power', 'speed', 'regen'];
 const PICKUP_SPAWN = [4, 22, 1.7, 190], PICKUP_TAKE = [6, 46];
 const PICKUP_IDLE = [2.8, 0.0055, 0.035, 0.0062, 0.21, 0.06, 0.09, 0.03, 0.18, 0.04, 0, 0.022, 0, 0.0046, 1.18, 110];
 const PICKUP_CFG = {
-  recovery: { col: 0xff5f77, txt: 'STAMINA +35', tc: '#ff8094', s: [660, 'triangle', 0.18], heal: 35 },
-  power:    { col: 0xff7a45, txt: 'POWER UP!',   tc: '#ff9f75', s: [880, 'square',   0.12], buff: 'power', dur: BUFF_POWER_DUR, spawn: [5, 26, 1.95, 230], take: [8, 56], idle: [2.8, 0.0055, 0.06, 0.0105, 0.28, 0.09, 0.12, 0.05, 0.24, 0.06, 0, 0.022, 0.03, 0.007, 1.28, 90], shake: 0.0035 },
-  speed:    { col: 0xffd54a, txt: 'SPEED UP!',   tc: '#ffe37b', s: [660, 'square',   0.10], buff: 'speed', dur: BUFF_SPEED_DUR, take: [7, 46], idle: [3.2, 0.0082, 0.045, 0.009, 0.24, 0.07, 0.1, 0.035, 0.2, 0.05, 0.8, 0.022, 0.012, 0.008, 1.22, 100] },
-  regen:    { col: 0x00d7c7, txt: 'REGEN UP!',   tc: '#00d7c7', s: [550, 'triangle', 0.14], buff: 'regen', dur: BUFF_REGEN_DUR, idle: [2.4, 0.0046, 0.03, 0.0045, 0.19, 0.05, 0.08, 0.028, 0.16, 0.03, 0, 0.022, 0, 0.0046, 1.18, 110] },
-  guard:    { col: 0x57c9ff, txt: 'SHIELD UP!',  tc: '#9ce5ff', s: [490, 'square',   0.15], buff: 'guard', dur: BUFF_GUARD_DUR, idle: [1.7, 0.0041, 0.024, 0.0048, 0.16, 0.04, 0.06, 0.02, 0.14, 0.02, 0, 0.022, 0, 0.0046, 1.18, 110] },
+  recovery: { col: 0xff5f77, txt: 'STA +35', tc: '#ff8094', s: [660, TR, 0.18], h: 35 },
+  power:    { col: 0xff7a45, txt: 'POWER',   tc: '#ff9f75', s: [880, SQ, 0.12], b: 'power', d: BUFF_POWER_DUR, p: [5, 26, 1.95, 230], t: [8, 56], i: [2.8, 0.0055, 0.06, 0.0105, 0.28, 0.09, 0.12, 0.05, 0.24, 0.06, 0, 0.022, 0.03, 0.007, 1.28, 90], k: 0.0035 },
+  speed:    { col: 0xffd54a, txt: 'SPEED',   tc: '#ffe37b', s: [660, SQ, 0.10], b: 'speed', d: BUFF_SPEED_DUR, t: [7, 46], i: [3.2, 0.0082, 0.045, 0.009, 0.24, 0.07, 0.1, 0.035, 0.2, 0.05, 0.8, 0.022, 0.012, 0.008, 1.22, 100] },
+  regen:    { col: 0x00d7c7, txt: 'REGEN',   tc: '#00d7c7', s: [550, TR, 0.14], b: 'regen', d: BUFF_REGEN_DUR, i: [2.4, 0.0046, 0.03, 0.0045, 0.19, 0.05, 0.08, 0.028, 0.16, 0.03, 0, 0.022, 0, 0.0046, 1.18, 110] },
+  guard:    { col: 0x57c9ff, txt: 'SHIELD',  tc: '#9ce5ff', s: [490, SQ, 0.15], b: 'guard', d: BUFF_GUARD_DUR, i: [1.7, 0.0041, 0.024, 0.0048, 0.16, 0.04, 0.06, 0.02, 0.14, 0.02, 0, 0.022, 0, 0.0046, 1.18, 110] },
 };
 const BASE_KB_X = 240, BASE_KB_Y = 155;
 const KB_PERCENT_CAP = 190, KB_PERCENT_DIV = 172, KB_PERCENT_GAIN = 0.46;
@@ -26,9 +29,9 @@ const C = {
 };
 
 const CHARS = [
-  { id: 'pulse', name: 'PULSE', color: 0x00e5ff, accent: 0xffffff, line: 'Karateka / shockwave', head: 0, sp: 2200, sd: 12 },
-  { id: 'volt', name: 'VOLT', color: 0xffdd00, accent: 0xff7a00, line: 'Boxer / uppercut', head: 1, sp: 2000, sd: 14 },
-  { id: 'crush', name: 'CRUSH', color: 0xff3cac, accent: 0xff5a36, line: 'Sumo / ground slam', head: 0, sp: 2400, sd: 15 },
+  { id: 'pulse', name: 'PULSE', color: 0x00e5ff, accent: 0xffffff, line: 'Shockwave', head: 0, sp: 2200, sd: 12 },
+  { id: 'volt', name: 'VOLT', color: 0xffdd00, accent: 0xff7a00, line: 'Uppercut', head: 1, sp: 2000, sd: 14 },
+  { id: 'crush', name: 'CRUSH', color: 0xff3cac, accent: 0xff5a36, line: 'Slam', head: 0, sp: 2400, sd: 15 },
 ];
 
 const SPAWNS = [{ x: 320, y: 300 }, { x: 480, y: 300 }];
@@ -39,8 +42,8 @@ const STAGE_PLATS = [
   { x: 400, y: 270, w: 100, h: 18, type: 'top',  speed: 0.6, range: 28, phase: 0,        vRange: 14, vSpeed: 0.5, vPhase: 0 },
 ];
 const FINAL_PLATS = [
-  { x: 280, y: 470, w: 180, h: 28, type: 'side', speed: 1.2, range: 90, phase: 0,       vRange: 16, vSpeed: 0.8, vPhase: 0 },
-  { x: 520, y: 470, w: 180, h: 28, type: 'side', speed: 1.2, range: 90, phase: Math.PI, vRange: 16, vSpeed: 0.8, vPhase: Math.PI },
+  { x: 280, y: 470, w: 180, h: 28, type: 'side', speed: 1.2, range: 94, phase: 0,       vRange: 18, vSpeed: 0.9, vPhase: 0 },
+  { x: 520, y: 470, w: 180, h: 28, type: 'side', speed: 1.2, range: 94, phase: Math.PI, vRange: 18, vSpeed: 0.9, vPhase: Math.PI },
 ];
 const BUFF_BADGES = {
   power: [[-2, -1, 5, 3], [0, -4, 3, 3]],
@@ -54,9 +57,8 @@ const MOVESET = {
   crush: { bc:330, b:[[106,50,32,20,2,10,1.20,0.40],[98,40,36,16,16,8,0.92,0.78]], bf:[18,2,0xff8844], dc:1000,dt:108,d:[108,48,40,12,4,13,1.24,0.30], slam:[90,130,60,0,6,0,1.08,0.78] },
 };
 
-const NOTES = { A2:110.0, C3:130.8, G3:196.0, C5:523.3, D5:587.3, E5:659.3, G5:784.0, A5:880.0 };
-const MELODY = ['E5',null,'G5','A5','E5','D5','E5',null,'C5',null,'E5','G5','A5',null,'E5',null];
-const BASS   = ['A2',null,null,null,'A2',null,'G3',null,'A2',null,null,null,'C3',null,'A2',null];
+const MELODY = [659.3,0,784,880,659.3,587.3,659.3,0,523.3,0,659.3,784,880,0,659.3,0];
+const BASS   = [110,0,0,0,110,0,196,0,110,0,0,0,130.8,0,110,0];
 const RHYTHM = [1,0,1,1,0,1,0,1];
 
 // DO NOT replace existing keys - they match the physical arcade cabinet wiring.
@@ -73,8 +75,8 @@ const NAV_UP_KEYS = ['P1_U', 'P2_U'], NAV_DOWN_KEYS = ['P1_D', 'P2_D'];
 const START_KEYS = ['START1', 'START2'], MENU_CONFIRM_KEYS = ['START1', 'START2', 'P2_4', 'P1_5'];
 const BACK_KEYS = ['START1', 'START2', 'P1_1', 'P2_1'];
 const PLAYER_KEYS = [
-  { left: 'P1_L', right: 'P1_R', up: 'P1_U', attack: 'P2_4', alt: 'P2_5', shield: 'P1_4' },
-  { left: 'P2_L', right: 'P2_R', up: 'P2_U', attack: 'P1_5', alt: 'P1_6', shield: 'P2_6' },
+  { left: 'P1_L', right: 'P1_R', up: 'P1_U', attack: 'P2_4', alt: 'P2_5' },
+  { left: 'P2_L', right: 'P2_R', up: 'P2_U', attack: 'P1_5', alt: 'P1_6' },
 ];
 
 function nk(k) { return k === ' ' ? 'space' : k.length === 1 ? k.toLowerCase() : k; }
@@ -126,9 +128,10 @@ function flush(scene) {
 
 function addLabel(scene, x, y, text, size, color, align) {
   return scene.add.text(x, y, text, {
-    fontFamily: 'monospace', fontSize: size + 'px', fontStyle: 'bold', color, align: align || 'left',
+    fontFamily: FM, fontSize: size + 'px', fontStyle: 'bold', color, align: align || 'left',
   });
 }
+function addLabelC(scene, x, y, text, size, color) { return addLabel(scene, x, y, text, size, color, 'center').setOrigin(.5); }
 
 function anyOf(scene, codes) {
   const pressed = scene.ctrl.pressed;
@@ -142,13 +145,12 @@ function drawBg(scene, title) {
   for (let x = 0; x <= W; x += 40) g.lineBetween(x, 0, x, H);
   for (let y = 0; y <= H; y += 40) g.lineBetween(0, y, W, y);
   g.lineStyle(2, C.frame, 0.8).strokeRect(28, 28, W - 56, H - 56);
-  if (title) addLabel(scene, W / 2, 52, title, 30, C.text, 'center').setOrigin(0.5);
+  if (title) addLabelC(scene, W / 2, 52, title, 30, C.text);
 }
 
 function buildFighter(scene, x, y, ch, s) {
   const c = scene.add.container(x, y).setScale(s);
   const P = {
-    // CHARACTER REDESIGN
     pulse: [
       [ 0,-19,12,11,0xf0c49a],[ 0,-24,12, 2,0x111111],[ 0,-16, 5, 2,0x4b2417],
       [ 0, -5,17,21,0xffffff],[ 0, -2,11,14,0xfaf6eb],[ 0,  7,16, 2,0x00c3df],[ 0, 10,18, 3,0x1a1a1a],
@@ -213,8 +215,8 @@ function eachBuff(buffs, fn) {
 }
 
 function applyPickupToPlayer(p, cfg) {
-  if (cfg.buff) p.buffs[cfg.buff] = cfg.dur;
-  else { p.stamina = Math.min(p.staminaMax, p.stamina + cfg.heal); p.lastHitTime = 0; }
+  if (cfg.b) p.buffs[cfg.b] = cfg.d;
+  else { p.stamina = Math.min(p.staminaMax, p.stamina + cfg.h); p.lastHitTime = 0; }
 }
 
 function makeAttack(kind, spec, dir, dmg) {
@@ -240,9 +242,9 @@ function startMusic(scene) {
       const ctx = scene.sound && scene.sound.context;
       if (!ctx || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.005;
-      const m = MELODY[step % 16];  if (m) playNote(ctx, NOTES[m], 'square',   t, 0.14, 0.038);
-      const b = BASS[step % 16];    if (b) playNote(ctx, NOTES[b], 'square',   t, 0.20, 0.028);
-      if (RHYTHM[step % 8])               playNote(ctx, 220,       'triangle', t, 0.05, 0.018);
+      const m = MELODY[step % 16];  if (m) playNote(ctx, m, SQ, t, 0.14, 0.038);
+      const b = BASS[step % 16];    if (b) playNote(ctx, b, SQ, t, 0.20, 0.028);
+      if (RHYTHM[step % 8])               playNote(ctx, 220, TR, t, 0.05, 0.018);
       step++;
     },
   });
@@ -255,41 +257,38 @@ function stopMusic(scene) {
 
 function showPickupText(scene, x, y, text, color) {
   const t = scene.add.text(x, y - 24, text, {
-    fontFamily: 'monospace', fontSize: '15px', fontStyle: 'bold', color,
+    fontFamily: FM, fontSize: '15px', fontStyle: 'bold', color,
   }).setOrigin(0.5).setDepth(15);
   fxGone(scene, t, { y: y - 62, alpha: 0, duration: 950 });
 }
 
-function fxTween(scene, cfg, fail) {
-  try { return scene.tweens.add(cfg); } catch (_) { if (fail) fail(); }
-  return null;
-}
-
-function fxGone(scene, node, cfg, fail) {
-  const done = cfg.onComplete, out = { ...cfg, targets: node, onComplete: () => { if (done) done(); node.destroy(); } };
-  return fxTween(scene, out, fail || (() => node.destroy()));
+function fxGone(scene, node, cfg) {
+  const done = cfg.onComplete;
+  cfg.targets = node;
+  cfg.onComplete = () => { if (done) done(); node.destroy(); };
+  return scene.tweens.add(cfg);
 }
 
 function emitRects(scene, x, y, n, o) {
   for (let i = 0; i < n; i++) {
-    const a = o.ang ? o.ang(i, n) : Math.random() * Math.PI * 2;
-    const w = Phaser.Math.Between(o.w0, o.w1), h = Phaser.Math.Between(o.h0 == null ? o.w0 : o.h0, o.h1 == null ? (o.h0 == null ? o.w1 : o.h0) : o.h1);
-    const r = scene.add.rectangle(x, y, w, h, o.col(i), o.alpha == null ? 0.95 : o.alpha);
-    if (o.depth != null) r.setDepth(o.depth);
+    const a = o.a ? o.a(i, n) : Math.random() * Math.PI * 2;
+    const w = Phaser.Math.Between(o.w0, o.w1), h = Phaser.Math.Between(o.h0, o.h1);
+    const r = scene.add.rectangle(x, y, w, h, o.c(i), o.p == null ? 0.95 : o.p);
+    if (o.z != null) r.setDepth(o.z);
     const d = Phaser.Math.Between(o.d0, o.d1);
-    const tw = { x: x + Math.cos(a) * (o.dx ? o.dx(i, d) : d), y: y + Math.sin(a) * (o.dy ? o.dy(i, d) : d) + (o.yb || 0), alpha: 0, duration: o.t0 + Math.random() * ((o.t1 == null ? o.t0 : o.t1) - o.t0) };
-    if (o.spin) tw.angle = Phaser.Math.Between(o.spin[0], o.spin[1]);
+    const tw = { x: x + Math.cos(a) * d, y: y + Math.sin(a) * (o.y ? o.y(i, d) : d) + (o.b || 0), alpha: 0, duration: o.t0 + Math.random() * ((o.t1 == null ? o.t0 : o.t1) - o.t0) };
+    if (o.sp) tw.angle = Phaser.Math.Between(o.sp[0], o.sp[1]);
     if (o.sx != null) tw.scaleX = o.sx;
     if (o.sy != null) tw.scaleY = o.sy;
-    if (o.ease) tw.ease = o.ease;
+    if (o.e) tw.ease = o.e;
     fxGone(scene, r, tw);
   }
 }
 
 function burst(scene, x, y, color, n) {
   emitRects(scene, x, y, n, {
-    ang: i => (Math.PI * 2 * i) / n + Math.random() * 0.4,
-    col: () => color, alpha: 1, w0: 5, w1: 5, h0: 5, h1: 5, d0: 38, d1: 100, t0: 350, t1: 430, sx: 0.2, sy: 0.2,
+    a: i => (Math.PI * 2 * i) / n + Math.random() * 0.4,
+    c: () => color, p: 1, w0: 5, w1: 5, h0: 5, h1: 5, d0: 38, d1: 100, t0: 350, t1: 430, sx: 0.2, sy: 0.2,
   });
 }
 
@@ -391,7 +390,7 @@ function createDesertBackground(scene) {
   scene.bgFar = scene.add.container(0, 0);
   const fg = scene.add.graphics();
   scene.bgFar.add(fg);
-  [0, W].forEach(ox => {
+  [0,W].forEach(ox => {
     const sil = [[52,42,108],[112,30,78],[174,56,126],[286,46,94],[390,70,146],[560,40,104],[700,60,138]];
     fg.fillStyle(0x3f485e, 1);
     sil.forEach(p => fg.fillRect(ox + p[0] - p[1] / 2, H - 252 - p[2], p[1], p[2]));
@@ -404,7 +403,7 @@ function createDesertBackground(scene) {
   scene.bgMid = scene.add.container(0, 0);
   const mg = scene.add.graphics();
   scene.bgMid.add(mg);
-  [0, W].forEach(ox => {
+  [0,W].forEach(ox => {
     drawRects(mg, ox, ruins);
     drawPeaks(mg, ox, [[234,388,54,24],[274,398,64,26],[520,402,50,22],[654,404,64,26]], 0x8a6c4e);
     drawPeaks(mg, ox, [[300,408,192,58]], 0xb99662, 0.78);
@@ -456,51 +455,23 @@ function updateBackground(scene, delta) {
 }
 
 function drawPickupIcon(scene, type, col) {
-  const c = scene.add.container(0, 0), g = scene.add.graphics();
-  const fill = (cc, parts, a) => { g.fillStyle(cc, a == null ? 1 : a); for (const p of parts) g.fillRect(p[0], p[1], p[2], p[3]); };
-  const off = (parts, ox, oy) => parts.map(p => [p[0] + ox, p[1] + oy, p[2], p[3]]);
-  const stroke = (parts, cc, a) => {
-    fill(cc, off(parts, -1, -1), a); fill(cc, off(parts, 0, -1), a); fill(cc, off(parts, 1, -1), a);
-    fill(cc, off(parts, -1, 0), a);                                   fill(cc, off(parts, 1, 0), a);
-    fill(cc, off(parts, -1, 1), a);  fill(cc, off(parts, 0, 1), a);  fill(cc, off(parts, 1, 1), a);
-  };
-  let hi = 0xffd8de, base, light;
-
+  const c = scene.add.container(0,0), g = scene.add.graphics(); c.add(g);
+  g.fillStyle(0x07121c,0.96).fillRoundedRect(-15,-15,30,30,6);
+  g.fillStyle(col,0.16).fillRoundedRect(-15,-15,30,30,6);
+  g.lineStyle(2,0x03070b,0.95).strokeRoundedRect(-15,-15,30,30,6);
+  g.fillStyle(col,1);
   if (type === 'recovery') {
-    hi = 0xffd7de;
-    base = [[-9,-8,7,7],[2,-8,7,7],[-12,-3,26,8],[-8,5,18,6],[-4,11,10,5]];
-    light = [[-8,-7,3,2],[-11,-2,6,2],[-7,6,3,2]];
+    g.fillRect(-3,-10,6,20); g.fillRect(-10,-3,20,6);
   } else if (type === 'power') {
-    hi = 0xffd39e;
-    base = [[-10,-10,4,5],[-5,-11,4,6],[0,-11,4,6],[5,-10,4,5],[-10,-5,16,11],[5,-1,7,6],[-4,6,9,6]];
-    light = [[-9,-9,2,2],[-4,-10,2,2],[-9,-4,5,2]];
+    g.fillTriangle(-10,-1,-2,-11,8,-1); g.fillRect(-4,-1,8,12);
   } else if (type === 'speed') {
-    hi = 0xfff0af;
-    base = [[-10,-11,13,4],[-1,-7,8,6],[-6,-2,10,6],[1,4,8,8]];
-    light = [[-9,-10,6,1],[0,-6,3,2],[-5,-1,4,1]];
+    g.fillTriangle(-10,-7,2,-7,-4,1); g.fillTriangle(-3,1,9,1,0,11);
   } else if (type === 'regen') {
-    hi = 0xbefcf7;
-    base = [[-4,-12,8,4],[-7,-8,14,4],[-10,-4,20,12],[-8,8,16,5]];
-    light = [[-3,-11,3,2],[-6,-7,4,2],[-9,-3,3,6]];
-  } else if (type === 'guard') {
-    hi = 0xdaf8ff;
-    base = [[-9,-10,18,5],[-12,-5,24,7],[-10,2,20,6],[-7,8,14,5],[-3,13,6,4]];
-    light = [[-8,-9,8,2],[-11,-4,5,2],[-9,3,4,2]];
+    g.fillEllipse(0,0,16,20); g.fillStyle(0x0b1720,0.7).fillEllipse(4,0,5,10);
   } else {
-    base = [[-8,-8,16,16]];
-    light = [[-7,-7,5,2],[-7,-5,2,5]];
+    g.fillRoundedRect(-9,-10,18,16,4); g.fillStyle(0x0b1720,0.7).fillRect(-3,-10,6,16);
   }
-  const shadow = off(base, 2, 2);
-  c.add(g);
-  fill(0x04080d, [[-17,-17,34,34]], 0.92);
-  fill(0x10202c, [[-15,-15,30,30]], 0.98);
-  fill(0x1d3344, [[-15,-15,30,2],[-15,-13,2,28]], 0.92);
-  fill(0x061019, [[-15,13,30,2],[13,-15,2,30]], 0.95);
-  fill(col, [[-15,-15,30,30]], 0.10);
-  fill(0x050a10, shadow, 0.55);
-  stroke(base, 0x03070b, 0.98);
-  fill(col, base);
-  fill(hi, light);
+  g.fillStyle(0xffffff,0.25).fillRect(-10,-10,8,3);
   return c;
 }
 
@@ -564,27 +535,22 @@ function updatePlatforms(scene) {
   scene.plats.refresh();
 }
 
-class BootScene extends Phaser.Scene {
-  constructor() { super('Boot'); }
-  create() { this.scene.start('Menu'); }
-}
-
 class MenuScene extends Phaser.Scene {
-  constructor() { super('Menu'); }
+  constructor() { super('M'); }
   create() {
     bindKeys(this);
     this.sel = 0;
-    this.OPTS = ['PLAY', 'CONTROLS', 'CREDITS', 'EXIT'];
+    this.OPTS = ['SOLO', 'VERSUS', 'CONTROLS', 'CREDITS', 'EXIT'];
     drawBg(this, 'PIXEL BRAWL');
-    addLabel(this, W / 2, 92, 'LOCAL ARCADE PLATFORM FIGHTER', 13, C.dim, 'center').setOrigin(0.5);
+    addLabelC(this, W / 2, 92, 'BRAWLER', 13, C.dim);
     buildFighter(this, W / 2 - 82, 202, CHARS[0], 1);
     buildFighter(this, W / 2,      194, CHARS[1], 1.1);
     buildFighter(this, W / 2 + 82, 202, CHARS[2], 1);
     this.items = this.OPTS.map((t, i) =>
-      addLabel(this, W / 2, 312 + i * 48, t, 26, C.dim, 'center').setOrigin(0.5)
+      addLabelC(this, W / 2, 312 + i * 48, t, 26, C.dim)
     );
-    this.note = addLabel(this, W / 2, H - 50, '', 12, '#ff7a7a', 'center').setOrigin(0.5);
-    addLabel(this, W / 2, H - 28, 'W/S  ·  ARROWS = NAVIGATE     ENTER = SELECT', 12, C.dim, 'center').setOrigin(0.5);
+    this.cursor = addLabelC(this, W / 2 - 156, 312, '▶', 28, C.text);
+    addLabelC(this, W / 2, H - 28, 'W/S · ENTER', 12, C.dim);
     this.refresh();
   }
   update() {
@@ -595,57 +561,83 @@ class MenuScene extends Phaser.Scene {
     flush(this);
   }
   confirm() {
-    tone(this, 420, 'square', 0.05, 0.07);
+    tone(this, 420, SQ, 0.05, 0.07);
     const opt = this.OPTS[this.sel];
-    if (opt === 'PLAY') this.scene.start('Select');
-    else if (opt === 'CONTROLS') this.scene.start('Controls');
-    else if (opt === 'CREDITS') this.scene.start('Credits');
-    else { this.note.setText('EXIT NOT AVAILABLE IN BROWSER'); try { window.close(); } catch (_) {} }
+    if (opt === 'SOLO') this.scene.start('S', { mode: 'solo' });
+    else if (opt === 'VERSUS') this.scene.start('S', { mode: 'vs' });
+    else if (opt === 'CONTROLS') this.scene.start('C');
+    else if (opt === 'CREDITS') this.scene.start('R');
+    else return;
   }
   refresh() {
     for (let i = 0; i < this.items.length; i++) {
       const on = i === this.sel;
-      this.items[i].setText((on ? '▶  ' : '   ') + this.OPTS[i])
+      this.items[i].setText(this.OPTS[i])
         .setColor(on ? C.text : C.dim).setFontSize(on ? '28px' : '24px');
     }
+    this.cursor.setY(312 + this.sel * 48);
   }
 }
 
 class CharacterSelectScene extends Phaser.Scene {
-  constructor() { super('Select'); }
+  constructor() { super('S'); }
+  init(data) { this.mode = data.mode === 'solo' ? 'solo' : 'vs'; }
   create() {
     bindKeys(this);
     this.sel = [0, 1];
     this.lock = [0, 0];
     this.cards = [];
-    drawBg(this, 'SELECT YOUR BRAWLER');
+    drawBg(this, 'SELECT');
     for (let i = 0; i < 3; i++) {
       const ch = CHARS[i], x = 160 + i * 240, y = 290;
       const box = this.add.rectangle(x, y, 186, 256, 0x0c1b2e).setStrokeStyle(2, 0x1e3a58);
       buildFighter(this, x, y, ch, 1);
-      addLabel(this, x, y - 112, ch.name, 18, '#ffffff', 'center').setOrigin(0.5);
-      addLabel(this, x, y + 90,  ch.line, 11, C.dim,     'center').setOrigin(0.5);
-      const mark = addLabel(this, x, y + 114, '', 12, '#ffffff', 'center').setOrigin(0.5);
+      addLabelC(this, x, y - 112, ch.name, 18, '#ffffff');
+      addLabelC(this, x, y + 90,  ch.line, 11, C.dim);
+      const mark = addLabelC(this, x, y + 114, '', 12, '#ffffff');
       this.cards.push({ box, mark });
     }
-    this.status = addLabel(this, W / 2, H - 68, '', 16, C.text, 'center').setOrigin(0.5);
-    addLabel(this, W / 2, H - 42, 'P1: A/D + F TO LOCK   ·   P2: ARROWS + K TO LOCK   ·   ENTER = START', 11, C.dim, 'center').setOrigin(0.5);
+    this.status = addLabelC(this, W / 2, H - 68, '', 16, C.text);
+    this.cpuLabel = this.mode === 'solo' ? addLabelC(this, W / 2, H - 92, 'CPU: RANDOM', 12, C.dim) : null;
+    addLabelC(this, W / 2, H - 42, this.mode === 'solo' ? 'P1 A/D+F' : 'P1 A/D+F · P2 ARROWS+K', 11, C.dim);
     this.refresh();
   }
   update() {
+    if (this.mode === 'solo') {
+      if (!this.lock[0]) {
+        if (this.ctrl.pressed.P1_L) this.sel[0] = (this.sel[0] + 2) % 3;
+        if (this.ctrl.pressed.P1_R) this.sel[0] = (this.sel[0] + 1) % 3;
+        if (this.ctrl.pressed.P2_4) {
+          this.lock[0] = 1;
+          this.lock[1] = 1;
+          const pool = [0, 1, 2].filter(i => i !== this.sel[0]);
+          this.sel[1] = pool[Phaser.Math.Between(0, pool.length - 1)];
+          tone(this, 520, SQ, 0.06, 0.08);
+          this.time.delayedCall(260, () => {
+            if (!this.sys.isActive()) return;
+            tone(this, 700, SQ, 0.06, 0.1);
+            this.scene.start('G', { mode: 'solo', picks: [CHARS[this.sel[0]].id, CHARS[this.sel[1]].id] });
+          });
+        }
+      }
+      if (anyOf(this, BACK_KEYS)) this.scene.start('M');
+      this.refresh();
+      flush(this);
+      return;
+    }
     if (!this.lock[0]) {
       if (this.ctrl.pressed.P1_L) this.sel[0] = (this.sel[0] + 2) % 3;
       if (this.ctrl.pressed.P1_R) this.sel[0] = (this.sel[0] + 1) % 3;
-      if (this.ctrl.pressed.P2_4) { this.lock[0] = 1; tone(this, 480, 'square', 0.06, 0.08); }
+      if (this.ctrl.pressed.P2_4) { this.lock[0] = 1; tone(this, 480, SQ, 0.06, 0.08); }
     }
     if (!this.lock[1]) {
       if (this.ctrl.pressed.P2_L) this.sel[1] = (this.sel[1] + 2) % 3;
       if (this.ctrl.pressed.P2_R) this.sel[1] = (this.sel[1] + 1) % 3;
-      if (this.ctrl.pressed.P1_5) { this.lock[1] = 1; tone(this, 620, 'square', 0.06, 0.08); }
+      if (this.ctrl.pressed.P1_5) { this.lock[1] = 1; tone(this, 620, SQ, 0.06, 0.08); }
     }
     if (this.lock[0] && this.lock[1] && anyOf(this, START_KEYS)) {
-      tone(this, 700, 'square', 0.06, 0.1);
-      this.scene.start('Game', { picks: [CHARS[this.sel[0]].id, CHARS[this.sel[1]].id] });
+      tone(this, 700, SQ, 0.06, 0.1);
+      this.scene.start('G', { mode: 'vs', picks: [CHARS[this.sel[0]].id, CHARS[this.sel[1]].id] });
       return;
     }
     this.refresh();
@@ -660,73 +652,79 @@ class CharacterSelectScene extends Phaser.Scene {
       if (p1 && this.lock[0]) { stroke = 0x00ffcc; fill = 0x0f2e1e; mark = 'P1 LOCKED'; }
       if (p2 && this.lock[1]) {
         stroke = 0xff88bb; fill = 0x2a1020;
-        mark = (p1 && this.lock[0]) ? 'P1 LOCKED / P2 LOCKED' : 'P2 LOCKED';
+        if (this.mode === 'solo') mark = (p1 && this.lock[0]) ? 'P1 LOCK / CPU' : 'CPU';
+        else mark = (p1 && this.lock[0]) ? 'P1+P2 LOCK' : 'P2 LOCKED';
       }
       this.cards[i].box.setFillStyle(fill).setStrokeStyle(2, stroke);
       this.cards[i].mark.setText(mark);
     }
+    if (this.mode === 'solo') {
+      const done = this.lock[0] && this.lock[1];
+      this.status.setText(done ? 'ENEMY SELECTED' : 'P1 WAIT').setColor(done ? C.text : C.dim);
+      if (this.cpuLabel) this.cpuLabel.setText(done ? 'CPU: ' + CHARS[this.sel[1]].name : 'CPU: RANDOM');
+      return;
+    }
     const both = this.lock[0] && this.lock[1];
-    const p1s = this.lock[0] ? 'P1 LOCKED' : 'WAITING FOR P1';
-    const p2s = this.lock[1] ? 'P2 LOCKED' : 'WAITING FOR P2';
-    this.status.setText(both ? 'PRESS ENTER TO START' : p1s + '   ·   ' + p2s).setColor(both ? C.text : C.dim);
+    const p1s = this.lock[0] ? 'P1 LOCK' : 'P1 WAIT';
+    const p2s = this.lock[1] ? 'P2 LOCK' : 'P2 WAIT';
+    this.status.setText(both ? 'PRESS ENTER' : p1s + ' · ' + p2s).setColor(both ? C.text : C.dim);
   }
 }
 
 class ControlsScene extends Phaser.Scene {
-  constructor() { super('Controls'); }
+  constructor() { super('C'); }
   create() {
     bindKeys(this);
     drawBg(this, 'CONTROLS');
     const cx = W / 2;
-    addLabel(this, cx - 200, 148, 'PLAYER 1', 20, C.p1, 'center').setOrigin(0.5);
-    [['A / D', 'MOVE'], ['W', 'JUMP  (double jump)'], ['F', 'ATTACK'], ['G', 'DASH + SPECIAL']].forEach(([k, v], i) => {
+    addLabelC(this, cx - 200, 148, 'PLAYER 1', 20, C.p1);
+    [['A / D', 'MOVE'], ['W', 'JUMP x2'], ['F', 'ATTACK'], ['G', 'DASH/SPECIAL']].forEach(([k, v], i) => {
       addLabel(this, cx - 296, 194 + i * 40, k, 16, '#fff0aa').setOrigin(0, 0.5);
       addLabel(this, cx - 196, 194 + i * 40, v, 14, C.text).setOrigin(0, 0.5);
     });
     this.add.graphics().lineStyle(1, C.grid, 0.5).lineBetween(cx, 138, cx, 360);
-    addLabel(this, cx + 200, 148, 'PLAYER 2', 20, C.p2, 'center').setOrigin(0.5);
-    [['← / →', 'MOVE'], ['↑', 'JUMP  (double jump)'], ['K', 'ATTACK'], ['L', 'DASH + SPECIAL']].forEach(([k, v], i) => {
+    addLabelC(this, cx + 200, 148, 'PLAYER 2', 20, C.p2);
+    [['← / →', 'MOVE'], ['↑', 'JUMP x2'], ['K', 'ATTACK'], ['L', 'DASH/SPECIAL']].forEach(([k, v], i) => {
       addLabel(this, cx + 40,  194 + i * 40, k, 16, '#fff0aa').setOrigin(0, 0.5);
       addLabel(this, cx + 140, 194 + i * 40, v, 14, C.text).setOrigin(0, 0.5);
     });
-    addLabel(this, cx, 400, 'WIN BY KNOCKING YOUR RIVAL OUT OF BOUNDS.', 13, C.dim, 'center').setOrigin(0.5);
-    addLabel(this, cx, H - 30, 'PRESS ENTER TO RETURN', 13, '#fff0aa', 'center').setOrigin(0.5);
+    addLabelC(this, cx, 400, 'RING OUT.', 13, C.dim);
+    addLabelC(this, cx, H - 30, 'PRESS ENTER', 13, '#fff0aa');
   }
   update() {
-    if (anyOf(this, BACK_KEYS)) this.scene.start('Menu');
+    if (anyOf(this, BACK_KEYS)) this.scene.start('M');
     flush(this);
   }
 }
 
 class CreditsScene extends Phaser.Scene {
-  constructor() { super('Credits'); }
+  constructor() { super('R'); }
   create() {
     bindKeys(this);
     drawBg(this, 'CREDITS');
     const cx = W / 2, cy = H / 2;
-    addLabel(this, cx, cy - 108, 'PLATANUS HACK 26', 22, C.text,   'center').setOrigin(0.5);
-    addLabel(this, cx, cy -  72, 'BUENOS AIRES',     18, C.dim,    'center').setOrigin(0.5);
-    addLabel(this, cx, cy -  42, 'ARCADE CHALLENGE', 18, C.dim,    'center').setOrigin(0.5);
-    addLabel(this, cx, cy +  10, 'DEVELOPED BY',     12, C.dim,    'center').setOrigin(0.5);
-    addLabel(this, cx, cy +  50, 'ALEJANDRO BIARRIETA', 22, '#fff0aa', 'center').setOrigin(0.5);
-    addLabel(this, cx, cy +  84, 'DIEGO MOROS',         22, '#fff0aa', 'center').setOrigin(0.5);
-    addLabel(this, cx, H - 30,   'PRESS ENTER TO RETURN', 13, C.dim, 'center').setOrigin(0.5);
+    addLabelC(this, cx, cy - 36, 'PIXEL BRAWL BY', 24, C.text);
+    addLabelC(this, cx, cy +  6, 'DIEGO MOROS, ALEJANDRO BIARRIETA', 16, '#fff0aa');
+    addLabelC(this, cx, cy + 64, 'AGRADECIMIENTOS: PLATANUS HACK 2026', 14, C.dim);
+    addLabelC(this, cx, H - 30,   'PRESS ENTER', 13, C.dim);
   }
   update() {
-    if (anyOf(this, BACK_KEYS)) this.scene.start('Menu');
+    if (anyOf(this, BACK_KEYS)) this.scene.start('M');
     flush(this);
   }
 }
 
-// REDESIGN AUDIT
 class GameScene extends Phaser.Scene {
-  constructor() { super('Game'); }
-  init(data) { this.picks = data.picks || ['pulse', 'volt']; }
+  constructor() { super('G'); }
+  init(data) {
+    this.mode = data.mode === 'solo' ? 'solo' : 'vs';
+    this.picks = data.picks || ['pulse', 'volt'];
+  }
 
   create() {
     bindKeys(this);
-    this.over = 0; this.matchTime = 180000; this.finalPhase = false;
-    this.platSpeedMul = 1; this.moveSpeedMul = 1;
+    this.over = 0; this.matchTime = MATCH_TIME_MS; this.speedTimeBoost = 0; this.finalPhase = false; this.midPhase = false;
+    this.platSpeedMul = 1; this.moveSpeedMul = 1.06; this.atkCdMul = 0.95;
     this.ready = false;
     this.hudDirty = false;
     this._fzEnd = 0; this._fzToken = 0;
@@ -738,9 +736,10 @@ class GameScene extends Phaser.Scene {
     this.makeStage();
     this.makeHud();
     this.players = [this.makePlayer(0, this.picks[0]), this.makePlayer(1, this.picks[1])];
+    if (this.mode === 'solo') this.setupCpu(this.players[1]);
     this.refreshHud();
     this.pickup = null;
-    this.scheduleNextPickup();
+    this.pickupTimer = 4300 + Math.random() * 1800;
     this.startCountdown();
     startMusic(this);
   }
@@ -760,6 +759,7 @@ class GameScene extends Phaser.Scene {
     this.platData = [];
     this.movingPlats = [];
     for (const d of STAGE_PLATS) addStagePlatform(this, d);
+    this.mainPlat = this.platData[0] || null;
     this.plats.refresh();
   }
 
@@ -797,9 +797,9 @@ class GameScene extends Phaser.Scene {
       idx, char: ch, body, visual, overlay, aura,
       lives: LIVES, alive: 1, face, jumps: 2,
       stamina: 100, staminaMax: 100, percent: 0, invuln: 0, fatigue: 0, stun: 0,
-      atkCd: 0, dashCd: 0, spCd: 0, dashT: 0, atk: null, slam: 0,
+      atkCd: 0, dashCd: 0, spCd: 0, dashT: 0, atk: null, atkChain: 0, atkChainT: 0, atkQueue: 0, slam: 0,
       lastHitTime: 0, buffs: { power: 0, speed: 0, regen: 0, guard: 0 }, _auraType: null, recovering: false,
-      canAirDodge: true, canEdgeSnap: true, shielding: false, comboHits: 0, comboT: 0, _recoilT: 0, _atkPoseT: 0,
+      canAirDodge: true, canEdgeSnap: true, comboHits: 0, comboT: 0, _recoilT: 0, _atkPoseT: 0,
       keys: PLAYER_KEYS[idx],
       _hud: { seg: 10, sp: -1, bk: 0, fat: false, pct: 0 }, _lastAlpha: -1, _lastOvAlpha: -1, _lastOvColor: -1, _lastSx: 0,
     };
@@ -810,10 +810,11 @@ class GameScene extends Phaser.Scene {
     updatePlatforms(this);
     this.updatePickup(dt);
     if (this.over) {
-      if (anyOf(this, START_KEYS)) this.scene.start('Menu');
+      if (anyOf(this, START_KEYS)) this.scene.start('M');
       flush(this); return;
     }
     const p1 = this.players[0], p2 = this.players[1];
+    if (this.mode === 'solo') this.tickCpu(p2, p1, dt);
     this.tickPlayer(p1, p2, dt);
     this.tickPlayer(p2, p1, dt);
     if (this.hudDirty) { this.refreshHud(); this.hudDirty = false; }
@@ -821,10 +822,66 @@ class GameScene extends Phaser.Scene {
     flush(this);
   }
 
+  setupCpu(p) {
+    p.cpu = { think: 120, pause: 0, dir: -1, jumpCd: 0, actCd: 0 };
+  }
+
+  cpuPress(code) {
+    const c = this.ctrl;
+    if (!c.pressed[code]) { c.pressed[code] = true; c.frame.push(code); }
+  }
+
+  clearCpuInput(p) {
+    if (!p || !p.keys || !this.ctrl) return;
+    const k = p.keys, held = this.ctrl.held, pressed = this.ctrl.pressed;
+    held[k.left] = false; held[k.right] = false;
+    pressed[k.up] = false; pressed[k.attack] = false; pressed[k.alt] = false;
+  }
+
+  tickCpu(p, foe, dt) {
+    if (!p || !foe || !p.cpu || !p.alive || !foe.alive || !this.ready) { this.clearCpuInput(p); return; }
+    const k = p.keys, held = this.ctrl.held, ai = p.cpu, bb = p.body.body;
+    this.clearCpuInput(p);
+    ai.think = down(ai.think, dt);
+    ai.pause = down(ai.pause, dt);
+    ai.jumpCd = down(ai.jumpCd, dt);
+    ai.actCd = down(ai.actCd, dt);
+    const dx = foe.body.x - p.body.x, dy = foe.body.y - p.body.y, adx = Math.abs(dx);
+    const edge = p.body.x < 112 || p.body.x > W - 112;
+    if (ai.think <= 0) {
+      ai.think = 85 + Math.random() * 140;
+      let dir = dx > 18 ? 1 : dx < -18 ? -1 : 0;
+      if (edge) dir = p.body.x < W * 0.5 ? 1 : -1;
+      if (Math.random() < 0.12) { ai.pause = 90 + Math.random() * 140; dir = 0; }
+      ai.dir = dir;
+      if (ai.jumpCd <= 0 && ((dy < -40 && Math.random() < 0.46) || (edge && grounded(bb) && Math.random() < 0.42))) {
+        this.cpuPress(k.up);
+        ai.jumpCd = 260 + Math.random() * 200;
+      }
+      if (ai.actCd <= 0) {
+        if (adx < 66 && Math.random() < 0.48) {
+          this.cpuPress(k.attack);
+          ai.actCd = 150 + Math.random() * 200;
+        } else if ((adx < 128 && Math.random() < 0.24) || (dy < -56 && adx < 96 && Math.random() < 0.28)) {
+          this.cpuPress(k.alt);
+          ai.actCd = 260 + Math.random() * 260;
+        }
+      }
+    }
+    if (ai.pause <= 0) {
+      if (ai.dir < 0) held[k.left] = true;
+      else if (ai.dir > 0) held[k.right] = true;
+    }
+    if (p.body.x < 92) { held[k.left] = false; held[k.right] = true; }
+    else if (p.body.x > W - 92) { held[k.right] = false; held[k.left] = true; }
+  }
+
   updateMatchTimer(dt) {
     if (this.over || !this.ready) return;
     this.matchTime -= dt;
+    if (!this.midPhase && this.matchTime <= 120000) this.triggerMidPhase();
     if (!this.finalPhase && this.matchTime <= 60000) this.triggerFinalPhase();
+    this.updatePace();
     if (this.matchTime <= 0) { this.endMatch(); return; }
     const s = Math.max(0, Math.ceil(this.matchTime / 1000));
     if (s !== this._hudTimerS || this.finalPhase !== this._hudTimerFinal) {
@@ -833,11 +890,36 @@ class GameScene extends Phaser.Scene {
     }
   }
 
+  updatePace() {
+    const t = Math.max(0, this.matchTime), mp = this.mainPlat;
+    let speedTimeBoost = (MATCH_TIME_MS - t) * SPEED_TIME_BOOST_RATE;
+    if (this.finalPhase) speedTimeBoost += SPEED_TIME_BOOST_FINAL_BONUS;
+    this.speedTimeBoost = Math.min(SPEED_TIME_BOOST_MAX, speedTimeBoost);
+    if (!this.midPhase) {
+      const q = Math.min(1, (MATCH_TIME_MS - t) / 60000);
+      this.moveSpeedMul = 1.06 + q * 0.02;
+      this.atkCdMul = 0.95 - q * 0.01;
+      this.platSpeedMul = 1 + q * 0.03;
+      return;
+    }
+    if (!this.finalPhase) {
+      const q = Math.min(1, (120000 - t) / 60000);
+      this.moveSpeedMul = 1.08 + q * 0.04;
+      this.atkCdMul = 0.94 - q * 0.03;
+      this.platSpeedMul = 1.03 + q * 0.22;
+      if (mp) { mp.range = 18 + q * 30; mp.speed = 0.34 + q * 0.34; }
+      return;
+    }
+    const q = Math.min(1, (60000 - t) / 60000);
+    this.moveSpeedMul = 1.12 + q * 0.03;
+    this.atkCdMul = 0.91 - q * 0.03;
+    this.platSpeedMul = 1.25 + q * 0.11;
+  }
+
   tickPlayer(p, foe, dt) {
     if (!p.alive) return;
     const now = this.time.now, b = p.body.body;
     this.tickTimers(p, dt, now);
-    this.updateShield(p, dt);
     if (this.ready && (p.body.x < -DEATH_X || p.body.x > W + DEATH_X || p.body.y > DEATH_Y)) { this.killPlayer(p); return; }
     this.movePlayer(p, b);
     this.handleActions(p, b);
@@ -849,14 +931,6 @@ class GameScene extends Phaser.Scene {
     this.updatePlayerAlpha(p, now);
     this.tryEdgeSnap(p, b);
     this.updateOverlay(p);
-  }
-
-  updateShield(p, dt) {
-    const held = this.ctrl.held;
-    p.shielding = p.fatigue <= 0 && p.stun <= 0 && p.stamina > 0 && !!held[p.keys.shield];
-    if (!p.shielding) return;
-    p.stamina = Math.max(0, p.stamina - dt * 0.025);
-    if (p.stamina <= 0) { p.fatigue = FATIGUE_MS * 0.6; p.shielding = false; }
   }
 
   updateAura(p, now) {
@@ -898,8 +972,8 @@ class GameScene extends Phaser.Scene {
   }
 
   updateOverlay(p) {
-    const no = p.shielding ? 0.45 : p.fatigue > 0 ? 0.5 : 0;
-    const nc = p.shielding ? 0x4488ff : 0xff4400;
+    const no = p.fatigue > 0 ? 0.5 : 0;
+    const nc = 0xff4400;
     if (no !== p._lastOvAlpha || nc !== p._lastOvColor) {
       p.overlay.setFillStyle(nc).setAlpha(no);
       p._lastOvAlpha = no; p._lastOvColor = nc;
@@ -916,10 +990,12 @@ class GameScene extends Phaser.Scene {
     p.dashT = down(p.dashT, dt);
     tickBuffs(p.buffs, dt);
     if (p.atk) { p.atk.t -= dt; if (p.atk.t <= 0) p.atk = null; }
+    if (p.atkChainT > 0) { p.atkChainT = down(p.atkChainT, dt); if (!p.atkChainT) { p.atkChain = 0; p.atkQueue = 0; } }
     if (p.comboT > 0) { p.comboT = down(p.comboT, dt); if (!p.comboT) p.comboHits = 0; }
     p._recoilT = down(p._recoilT, dt);
     p._atkPoseT = down(p._atkPoseT, dt);
     p.fatigue = down(p.fatigue, dt);
+    if (p.stun > 0 || p.fatigue > 0) { p.atkChain = 0; p.atkChainT = 0; p.atkQueue = 0; }
     if (wasExh && !p.fatigue) this.finishFatigue(p);
     if (p.fatigue <= 0 && p.stamina < p.staminaMax) {
       if (p.buffs.regen > 0)
@@ -934,7 +1010,7 @@ class GameScene extends Phaser.Scene {
     p.stamina = Math.min(p.staminaMax, p.stamina + EXHAUST_RECOVER);
     p.recovering = true;
     this.time.delayedCall(220, () => { p.recovering = false; });
-    tone(this, 500, 'triangle', 0.06, 0.18);
+    tone(this, 500, TR, 0.06, 0.18);
   }
 
   updateHudState(p) {
@@ -953,26 +1029,31 @@ class GameScene extends Phaser.Scene {
   movePlayer(p, b) {
     if (!this.ready) return;
     const k = p.keys, held = this.ctrl.held;
-    if (grounded(b)) { p.jumps = 2; p.canAirDodge = true; p.canEdgeSnap = true; }
+    const gr = grounded(b);
+    if (gr) { p.jumps = 2; p.canAirDodge = true; p.canEdgeSnap = true; }
     if (p.stun > 0 || p.dashT > 0) return;
-    if (p.shielding) { b.setVelocityX(0); return; }
     const left = held[k.left], right = held[k.right];
     const dir = right ? 1 : left ? -1 : 0;
-    const spd = SPEED * (p.buffs.speed > 0 ? 1.35 : 1) * this.moveSpeedMul;
+    const boost = 1 + this.speedTimeBoost * (gr ? 1 : 0.55);
+    const spd = SPEED * (p.buffs.speed > 0 ? 1.35 : 1) * this.moveSpeedMul * boost;
     if (dir) p.face = dir;
     b.setVelocityX(dir * spd);
     if (this.ctrl.pressed[k.up] && p.jumps > 0) {
       b.setVelocityY(JUMP);
       p.jumps--;
-      tone(this, p.idx ? 390 : 330, 'square', 0.05, 0.07);
+      tone(this, p.idx ? 390 : 330, SQ, 0.05, 0.07);
     }
   }
 
   handleActions(p, b) {
-    if (!this.ready || p.stun > 0 || p.fatigue > 0 || p.shielding) return;
+    if (!this.ready || p.stun > 0 || p.fatigue > 0) return;
     const k = p.keys, held = this.ctrl.held, pressed = this.ctrl.pressed;
     const moving = held[k.left] || held[k.right];
-    if (pressed[k.attack] && p.atkCd <= 0) this.basicAttack(p, b);
+    if (p.atkQueue && p.atkCd <= 0 && p.atkChainT > 0) { p.atkQueue = 0; this.basicAttack(p, b); }
+    if (pressed[k.attack]) {
+      if (p.atkCd <= 0) this.basicAttack(p, b);
+      else if (p.atkChainT > 0) p.atkQueue = 1;
+    }
     if (pressed[k.alt]) this.handleAltAction(p, b, moving);
   }
 
@@ -989,17 +1070,22 @@ class GameScene extends Phaser.Scene {
   }
 
   basicAttack(p, b) {
-    const gr = grounded(b), m = MOVESET[p.char.id], fx = m.bf;
-    p.atkCd = m.bc;
-    this.setAttack(p, 'basic', m.b[gr ? 0 : 1], p.face);
-    this.flash(p.body.x + p.face * fx[0], p.body.y + (gr ? fx[1] : 14), 30, 20, fx[2], 85);
-    tone(this, p.idx ? 300 : 260, 'square', 0.07, 0.06);
+    const gr = grounded(b), m = MOVESET[p.char.id], fx = m.bf, c = p.atkChainT > 0 ? (p.atkChain + 1) % 3 : 0;
+    p.atkChain = c; p.atkChainT = 300; p.atkQueue = 0;
+    p.atkCd = m.bc * (this.atkCdMul || 1) * (c ? (c === 2 ? 0.66 : 0.78) : 1);
+    const spec = m.b[gr ? 0 : 1], dmg = spec[5] + c;
+    this.setAttack(p, 'basic', spec, p.face, dmg);
+    if (c) b.setVelocityX(b.velocity.x + p.face * (c === 2 ? 56 : 34));
+    this.flash(p.body.x + p.face * (fx[0] + c * 5), p.body.y + (gr ? fx[1] : 14), 30 + c * 6, 20, fx[2], 85);
+    tone(this, (p.idx ? 300 : 260) + c * 46, SQ, 0.07, c ? 0.07 : 0.06);
   }
 
   doDash(p) {
     const b = p.body.body, id = p.char.id, m = MOVESET[id], dir = p.face || (p.idx ? -1 : 1);
+    const dashBoost = 1 + this.speedTimeBoost * 0.55;
+    p.atkChain = 0; p.atkChainT = 0; p.atkQueue = 0;
     // Per-character dash cooldown
-    p.dashCd = m.dc;
+    p.dashCd = m.dc * (this.atkCdMul || 1);
     p.dashT = m.dt;
     if (id === 'pulse') {
       // Flying kick: long forward reach, moderate launch, upward angle
@@ -1011,34 +1097,36 @@ class GameScene extends Phaser.Scene {
       // Charging body press: widest hitbox, highest damage, pure horizontal push
       this.setAttack(p, 'dash', m.d, dir);
     }
-    b.setVelocityX(dir * (p.buffs.speed > 0 ? 600 : 500) * (this.finalPhase ? 1.15 : 1));
+    b.setVelocityX(dir * (p.buffs.speed > 0 ? 600 : 500) * (this.finalPhase ? 1.15 : 1) * dashBoost);
     this.flash(p.body.x, p.body.y, 44, 20, p.char.color, 110);
-    tone(this, 90, 'sawtooth', 0.06, 0.14);
+    tone(this, 90, SW, 0.06, 0.14);
   }
 
   doAirDodge(p, b) {
     const dir = this.ctrl.held[p.keys.left] ? -1 : 1;
+    p.atkChain = 0; p.atkChainT = 0; p.atkQueue = 0;
     p.canAirDodge = false;
     p.invuln = Math.max(p.invuln, 160);
-    p.dashCd = DASH_CD * 0.7;
+    p.dashCd = DASH_CD * 0.7 * (this.atkCdMul || 1);
     b.setVelocity(dir * 370, -60);
     this.flash(p.body.x, p.body.y, 34, 34, p.char.color, 130);
-    tone(this, 480, 'triangle', 0.04, 0.10);
+    tone(this, 480, TR, 0.04, 0.10);
   }
 
   doSpecial(p) {
     const m = MOVESET[p.char.id];
-    p.spCd = p.char.sp;
+    p.atkChain = 0; p.atkChainT = 0; p.atkQueue = 0;
+    p.spCd = p.char.sp * (this.atkCdMul || 1);
     if (m.sp) {
       this.setAttack(p, m.sk, m.sp, p.face, p.char.sd);
       if (p.char.id === 'pulse') {
         this.ring(p.body.x, p.body.y, 16, 4, p.char.color, 140);
         this.spark(p.body.x, p.body.y, 0xffffff, 7);
-        tone(this, 260, 'triangle', 0.06, 0.14);
+        tone(this, 260, TR, 0.06, 0.14);
       } else {
         this.flash(p.body.x + p.face * 10, p.body.y - 38, 24, 64, p.char.accent, 120);
         this.spark(p.body.x + p.face * 10, p.body.y - 24, 0xffdd00, 6);
-        tone(this, 360, 'square', 0.06, 0.12);
+        tone(this, 360, SQ, 0.06, 0.12);
       }
     } else {
       p.slam = 1;
@@ -1046,7 +1134,7 @@ class GameScene extends Phaser.Scene {
       p.invuln = Math.max(p.invuln, 380);
       p.body.body.setVelocityY(600);
       this.flash(p.body.x, p.body.y + 10, 28, 34, p.char.color, 120);
-      tone(this, 120, 'sawtooth', 0.06, 0.12);
+      tone(this, 120, SW, 0.06, 0.12);
     }
   }
 
@@ -1059,7 +1147,7 @@ class GameScene extends Phaser.Scene {
       this.ring(p.body.x, p.body.y + 12, 12, 5.5, p.char.accent, 140);
       this.flash(p.body.x, p.body.y + 10, 90, 22, p.char.accent, 120);
       this.cameras.main.shake(90, 0.009);
-      tone(this, 100, 'square', 0.08, 0.16);
+      tone(this, 100, SQ, 0.08, 0.16);
       this.updateAttack(p, foe);
     }
   }
@@ -1083,7 +1171,7 @@ class GameScene extends Phaser.Scene {
     if (!t || !p || !a || !t.alive || !p.alive) return;
     if (!t.body || !p.body || !t.body.body || !p.body.body) return;
     const b = t.body.body;
-    const kind = a.kind || 'basic', basic = kind === 'basic', dash = kind === 'dash', blocked = t.shielding;
+    const kind = a.kind || 'basic', basic = kind === 'basic', dash = kind === 'dash';
     const ratio = t.stamina / t.staminaMax;
     const pct  = 1 + Math.pow(Math.min(KB_PERCENT_CAP, t.percent) / KB_PERCENT_DIV, 1.16) * KB_PERCENT_GAIN;
     const mul  = (1 + (1 - ratio) * 0.62) * pct;
@@ -1091,11 +1179,15 @@ class GameScene extends Phaser.Scene {
     const rage  = p.stamina > 0 && p.stamina < p.staminaMax * 0.4 && p.fatigue <= 0
       ? 1 + (1 - p.stamina / p.staminaMax) * 0.30 : 1;
     const sweet = Number.isFinite(a._sweet) ? a._sweet : 1.0;
-    const shld  = blocked ? 0.30 : t.buffs.guard > 0 ? 0.76 : 1;
+    const guard = t.buffs.guard > 0 ? 0.76 : 1;
     const dir  = p.body.x <= t.body.x ? 1 : -1;
-    let vx = dir * BASE_KB_X * (a.fx || 1) * mul * pwr * sweet * rage * shld;
-    let vy = -BASE_KB_Y * (a.fy || 0.75)  * mul * pwr * sweet * rage * shld;
-    if (dash) vy = -95 * mul * pwr * sweet * rage * shld;
+    t.comboHits = t.comboT > 0 ? t.comboHits + 1 : 1;
+    t.comboT = 520;
+    const chain = t.comboHits;
+    const comboKb = chain >= 4 ? 1.12 : chain === 3 ? 1.07 : chain === 2 ? 1.03 : 1;
+    let vx = dir * BASE_KB_X * (a.fx || 1) * mul * pwr * sweet * rage * guard * comboKb;
+    let vy = -BASE_KB_Y * (a.fy || 0.75)  * mul * pwr * sweet * rage * guard * comboKb;
+    if (dash) vy = -95 * mul * pwr * sweet * rage * guard;
     const held = this.ctrl.held;
     if (held[t.keys.left]) vx -= 80;
     if (held[t.keys.right]) vx += 80;
@@ -1103,13 +1195,13 @@ class GameScene extends Phaser.Scene {
     t.lastHitTime = this.time.now;
     const pg = basic ? 0.98 : dash ? 1.10 : 1.22;
     t.percent = Math.min(999, t.percent + a.dmg * pg * sweet * (pwr > 1 ? 1.08 : 1));
-    t.stamina = Math.max(0, t.stamina - a.dmg * pwr * sweet * rage * shld);
+    t.stamina = Math.max(0, t.stamina - a.dmg * pwr * sweet * rage * guard);
     if (t.stamina <= 0) { t.fatigue = FATIGUE_MS; t.atk = null; t.slam = 0; }
-    t.comboHits++; t.comboT = 1800;
-    if (t.comboHits === 3) { p.stamina = Math.min(p.staminaMax, p.stamina + 7); this.hudDirty = true; }
-    else if (t.comboHits === 5) { this.flash(p.body.x, p.body.y, 52, 52, p.char.color, 200); tone(this, 660, 'square', 0.06, 0.10); }
+    t.atkChain = 0; t.atkChainT = 0; t.atkQueue = 0;
+    if (chain === 3) { p.stamina = Math.min(p.staminaMax, p.stamina + 7); this.hudDirty = true; }
+    else if (chain === 5) { this.flash(p.body.x, p.body.y, 52, 52, p.char.color, 200); tone(this, 660, 'square', 0.06, 0.10); }
     t.stun = (basic ? 110 : dash ? 130 : 150)
-      * Math.max(0.60, 1 - (t.comboHits - 1) * 0.10);
+      * Math.max(0.60, 1 - (chain - 1) * 0.10);
     if (this.finalPhase) { vx *= 1.18; vy *= 1.18; }
     // VOLT bonus vs airborne targets
     if (p.char.id === 'volt' && !grounded(t.body.body)) { vx *= 1.22; vy *= 1.22; }
@@ -1117,62 +1209,25 @@ class GameScene extends Phaser.Scene {
     const heavy = impact > 1.95 || kind === 'crush' || kind === 'volt';
     const killish = heavy && (t.percent > 160 || Math.abs(vx) > 560 || Math.abs(vy) > 380);
     const baseBld = impact > 2.25 || kind === 'crush' ? 2 : impact > 1.45 || dash || sweet > 1.15 ? 1 : 0;
-    const bloodLv = Math.min(2, baseBld + (t.percent > 130 && heavy && !blocked ? 1 : 0));
-    if (blocked) { vx *= 0.88; vy *= 0.84; }
+    const bloodLv = Math.min(2, baseBld + (t.percent > 130 && heavy ? 1 : 0));
     b.setVelocity(vx, vy);
-    p._recoilT = blocked ? 48 : killish ? 145 : heavy ? 95 : 58;
+    p._recoilT = killish ? 145 : heavy ? 95 : 58;
     p._atkPoseT = 0;  // hit connected — hand off to recoil pose
-    if (blocked && p.body.body) p.body.body.velocity.x -= dir * (dash ? 92 : 58);
     if (heavy) this.spark(t.body.x, t.body.y, 0xff3300, killish ? 8 : 5);
-    if (heavy || sweet > 1.1) this.spark(t.body.x, t.body.y - 8, p.char.accent, killish ? 9 : 6);
-    else this.spark(t.body.x, t.body.y - 8, p.char.accent, 3);
-    if (bloodLv && !blocked) this.bloodImpact(t.body.x, t.body.y - 8, bloodLv, killish, dir);
-    if (heavy && !blocked && t.percent > 100) this.flash(t.body.x, t.body.y - 10, 40, 60, 0xff1a1a, t.percent > 160 ? 80 : 55);
+    this.spark(t.body.x, t.body.y - 8, p.char.accent, killish ? 9 : heavy || sweet > 1.1 ? 6 : chain > 3 ? 5 : chain > 1 ? 4 : 3);
+    if (bloodLv) this.bloodImpact(t.body.x, t.body.y - 8, bloodLv, killish, dir);
+    if (heavy) this.ring(t.body.x, t.body.y + 14, 9, killish ? 3.6 : 2.6, 0xc59a63, 130);
     this.flash(t.body.x, t.body.y - 6, killish ? 56 : heavy ? 42 : 24, killish ? 34 : 24, p.char.accent, killish ? 135 : 90);
-    if (!blocked) {
-      if (p.char.id === 'pulse') {
-        this.flash(t.body.x - dir * 10, t.body.y - 10, killish ? 56 : 42, 5, 0xffffff, 100);
-        this.flash(t.body.x + dir * 8, t.body.y - 2, killish ? 46 : 34, 4, 0x8befff, 92);
-      } else if (p.char.id === 'volt') {
-        this.flash(t.body.x + dir * 6, t.body.y - 8, killish ? 34 : 24, killish ? 34 : 26, 0xffdd00, 95);
-        this.spark(t.body.x + dir * 8, t.body.y - 10, 0xff8a00, killish ? 7 : 4);
-      } else if (heavy) {
-        this.spark(t.body.x, t.body.y + 14, 0xd3a16d, killish ? 8 : 5);
-        this.ring(t.body.x, t.body.y + 16, 10, killish ? 3.8 : 2.8, 0xc59a63, 150);
-      }
-    }
-    // Progressive shake — scales with impact score, dampened by shield
-    const shkMul = blocked ? 0.3 : 1;
-    const medium = dash || (basic && sweet > 1.1);
-    const shkAmt = (killish ? 0.0100
-      : heavy ? Math.min(0.0090, 0.0062 + impact * 0.0010)
-      : medium ? Math.min(0.0054, 0.0031 + impact * 0.0008)
-      : Math.min(0.0022, 0.00115 + impact * 0.0005)) * shkMul;
-    const shkDur = killish ? 96
-      : heavy ? Math.min(88, 62 + impact * 9)
-      : medium ? Math.min(68, 42 + impact * 10)
-      : Math.min(31, 22 + impact * 8);
-    this.cameras.main.shake(shkDur, shkAmt);
+    if (chain > 1) showPickupText(this, t.body.x, t.body.y - 8, chain + ' HIT', '#fe7');
+    this.cameras.main.shake(killish ? 96 : heavy ? 78 : dash ? 56 : 26, killish ? 0.0100 : heavy ? 0.0070 : dash ? 0.0046 : 0.0018);
     // Hit freeze — every hit type gets a freeze, strength-scaled, anti-stacking handled by hitFreeze()
-    this.hitFreeze(killish ? 58 : heavy ? 52 : dash ? 39 : 20);
-    // Distinct sound per hit type + blocked VFX
-    if (blocked) {
-      this.flash(t.body.x, t.body.y - 8, 58, 58, 0xdff7ff, 110);
-      this.flash(t.body.x, t.body.y - 8, 42, 42, 0x4ebcff, 90);
-      this.ring(t.body.x, t.body.y - 6, 12, 3.8, 0xaee6ff, 150);
-      this.spark(t.body.x, t.body.y - 8, 0xcfefff, 2);
-      tone(this, 408, 'triangle', 0.045, 0.08);
-      this.time.delayedCall(18, () => { if (this.sys.isActive()) tone(this, 286, 'triangle', 0.03, 0.06); });
-    } else if (killish) {
+    this.hitFreeze(killish ? 58 : heavy ? 50 : dash ? 36 : 20);
+    if (killish) {
       tone(this, 88, 'sawtooth', 0.13, 0.16);
-      this.time.delayedCall(32, () => { if (this.sys.isActive()) tone(this, 196, 'square', 0.07, 0.10); });
-    } else if (kind === 'crush' || kind === 'volt') {
-      tone(this, 128, 'square', 0.10, 0.13);
-      this.time.delayedCall(22, () => { if (this.sys.isActive()) tone(this, 256, 'triangle', 0.05, 0.08); });
     } else if (kind === 'dash') {
       tone(this, 182, 'sawtooth', 0.09, 0.10);
     } else {
-      tone(this, sweet > 1.1 ? 320 : 276, 'square', 0.07, 0.07);
+      tone(this, heavy ? 240 : sweet > 1.1 ? 320 : 276, 'square', heavy ? 0.09 : 0.07, heavy ? 0.10 : 0.07);
     }
   }
 
@@ -1181,9 +1236,10 @@ class GameScene extends Phaser.Scene {
     p.alive = 0;
     p.lives--;
     p.atk = null;
+    p.atkChain = 0; p.atkChainT = 0; p.atkQueue = 0;
     p.slam = 0;
     clearBuffs(p.buffs);
-    p._auraType = null; p.shielding = false; p._recoilT = 0; p._atkPoseT = 0;
+    p._auraType = null; p._recoilT = 0; p._atkPoseT = 0;
     p.aura.setVisible(false);
     const kox = p.body.x, koy = p.body.y;
     burst(this, kox, koy, p.char.color, 24);
@@ -1193,22 +1249,20 @@ class GameScene extends Phaser.Scene {
     this.hitFreeze(84);
     this.flash(W / 2, H / 2, W, H, 0xffffff, 85);
     const kt = this.add.text(kox, koy - 28, 'RING OUT!', {
-      fontFamily:'monospace', fontSize:'36px', fontStyle:'bold', color:'#ff2233'
+      fontFamily:FM, fontSize:'36px', fontStyle:'bold', color:'#ff2233'
     }).setOrigin(0.5).setDepth(20);
     this.tweens.add({ targets: kt, y: koy - 85, alpha: 0, duration: 860, onComplete: () => kt.destroy() });
     p.body.body.enable = false;
     p.body.setPosition(-500, -500);
     p.visual.setVisible(false);
     p.overlay.setVisible(false);
-    tone(this, 90, 'sawtooth', 0.22, 0.5);
-    this.time.delayedCall(46, () => { if (this.sys.isActive()) tone(this, 46, 'sawtooth', 0.16, 0.55); });
-    this.time.delayedCall(88, () => { if (this.sys.isActive()) tone(this, 70, 'triangle', 0.08, 0.28); });
+    tone(this, 90, SW, 0.22, 0.5);
     this.hudDirty = true;
     if (p.lives <= 0) {
       this.over = 1;
       const win = this.players[1 - p.idx];
       this.time.delayedCall(600, () => {
-        if (this.sys.isActive()) this.scene.start('End', { winner: win.idx + 1, char: win.char });
+        if (this.sys.isActive()) this.scene.start('E', { winner: win.idx + 1, char: win.char });
       });
       return;
     }
@@ -1228,10 +1282,11 @@ class GameScene extends Phaser.Scene {
     p.fatigue = 0;
     p.stun = 0;
     p.atk = null;
+    p.atkChain = 0; p.atkChainT = 0; p.atkQueue = 0;
     p.slam = 0;
     p.lastHitTime = 0;
     clearBuffs(p.buffs);
-    p._auraType = null; p.shielding = false; p.canAirDodge = true; p.canEdgeSnap = true; p.comboHits = 0; p.comboT = 0; p._recoilT = 0; p._atkPoseT = 0;
+    p._auraType = null; p.canAirDodge = true; p.canEdgeSnap = true; p.comboHits = 0; p.comboT = 0; p._recoilT = 0; p._atkPoseT = 0;
     p.aura.setVisible(false).setAngle(0);
     p.recovering = false;
     p._lastAlpha = -1; p._lastOvAlpha = -1; p._lastOvColor = -1;
@@ -1242,9 +1297,7 @@ class GameScene extends Phaser.Scene {
     this.syncHead(p);
     this.hudDirty = true;
     burst(this, s.x, s.y, p.char.accent, 5);
-    tone(this, 400, 'triangle', 0.07, 0.08);
-    this.time.delayedCall(80,  () => tone(this, 520, 'triangle', 0.07, 0.08));
-    this.time.delayedCall(160, () => tone(this, 660, 'triangle', 0.07, 0.12));
+    tone(this, 520, TR, 0.08, 0.12);
   }
 
   syncHead(p) {
@@ -1299,19 +1352,37 @@ class GameScene extends Phaser.Scene {
     p.overlay.setPosition(p.body.x, p.body.y);
   }
 
+  triggerMidPhase() {
+    this.midPhase = true;
+    const mp = this.mainPlat;
+    if (mp) {
+      mp.speed = 0.34; mp.range = 18; mp.phase = Math.PI * 0.5;
+      this.movingPlats.push(mp);
+    }
+    const txt = this.add.text(W / 2, H / 2 - 24, 'STAGE SHIFT', {
+      fontFamily: FM, fontSize: '34px', fontStyle: 'bold', color: '#ff8a3d',
+    }).setOrigin(0.5).setDepth(20);
+    this.tweens.add({ targets: txt, alpha: 0, y: H / 2 - 64, duration: 1200, onComplete: () => txt.destroy() });
+    this.cameras.main.shake(88, 0.0057);
+    tone(this, 740, SQ, 0.09, 0.16);
+  }
+
   triggerFinalPhase() {
     this.finalPhase = true;
-    this.platSpeedMul = 1.6; this.moveSpeedMul = 1.18;
     drawHudFrame(this.hudFrame, true);
     const txt = this.add.text(W/2, H/2, 'FINAL MINUTE', {
-      fontFamily:'monospace', fontSize:'46px', fontStyle:'bold', color:'#ff4444'
+      fontFamily:FM, fontSize:'46px', fontStyle:'bold', color:'#ff4444'
     }).setOrigin(0.5).setDepth(20);
     this.tweens.add({ targets:txt, alpha:0, y:H/2-80, duration:2000, onComplete:()=>txt.destroy() });
     this.cameras.main.shake(132, 0.0078);
-    tone(this, 880, 'square', 0.12, 0.28);
-    this.time.delayedCall(300, ()=>tone(this, 660, 'square', 0.10, 0.28));
-    const mp = this.platData[0];
-    setStagePlatformPos(mp, -2000, -2000); mp.visual.setVisible(false);
+    tone(this, 880, SQ, 0.12, 0.28);
+    this.time.delayedCall(300, ()=>tone(this, 660, SQ, 0.10, 0.28));
+    const mp = this.mainPlat;
+    if (mp) {
+      let i = this.movingPlats.indexOf(mp); if (~i) this.movingPlats.splice(i, 1);
+      i = this.platData.indexOf(mp); if (~i) this.platData.splice(i, 1);
+      mp.hitbox.body.enable = 0; mp.visual.visible = 0; this.mainPlat = 0;
+    }
     for (const d of FINAL_PLATS) addStagePlatform(this, d);
     this.plats.refresh();
   }
@@ -1320,25 +1391,24 @@ class GameScene extends Phaser.Scene {
     if (this.over) return;
     this.over = 1;
     const [p1,p2] = this.players;
-    // REGRESSION FIXES
     const w = p1.lives>p2.lives?p1 : p2.lives>p1.lives?p2 :
               p1.stamina>p2.stamina?p1 : p2.stamina>p1.stamina?p2 :
               p1.percent<p2.percent?p1 : p2.percent<p1.percent?p2 : null;
     this.add.text(W/2, H/2, w?'TIME!':'DRAW!', {
-      fontFamily:'monospace', fontSize:'62px', fontStyle:'bold', color:w?(w.idx?C.p2:C.p1):'#fff0aa'
+      fontFamily:FM, fontSize:'62px', fontStyle:'bold', color:w?(w.idx?C.p2:C.p1):'#fff0aa'
     }).setOrigin(0.5).setDepth(20);
-    tone(this, 660, 'square', 0.08, 0.5);
+    tone(this, 660, SQ, 0.08, 0.5);
     this.time.delayedCall(700, ()=>w
-      ? this.scene.start('End',{winner:w.idx+1,char:w.char})
-      : this.scene.start('Menu'));
+      ? this.scene.start('E',{winner:w.idx+1,char:w.char})
+      : this.scene.start('M'));
   }
 
   bloodImpact(x,y,l,h,dir=1){
     const n=l===2?(h?10:8):(h?7:6), s=l===2?(h?46:36):(h?32:22);
     emitRects(this, x, y, n, {
-      ang: () => -Math.PI/2 + (Math.random() - .5) * Math.PI * .9 + dir * (0.28 + Math.random() * 0.22),
-      col: i => i % 3 === 0 ? 0xff6b6b : i % 3 === 1 ? 0xff2020 : 0xff4747,
-      depth: 18, w0: 3, w1: 6, h0: 3, h1: 6, d0: 14, d1: s, dy: () => Phaser.Math.Between(10, s), yb: 12, t0: 330, t1: 460,
+      a: () => -Math.PI/2 + (Math.random() - .5) * Math.PI * .9 + dir * (0.28 + Math.random() * 0.22),
+      c: i => i % 3 === 0 ? 0xff6b6b : i % 3 === 1 ? 0xff2020 : 0xff4747,
+      z: 18, w0: 3, w1: 6, h0: 3, h1: 6, d0: 14, d1: s, y: () => Phaser.Math.Between(10, s), b: 12, t0: 330, t1: 460,
     });
   }
 
@@ -1363,21 +1433,21 @@ class GameScene extends Phaser.Scene {
 
   spark(x, y, color, n) {
     emitRects(this, x, y, n, {
-      ang: i => (Math.PI * 2 * i) / n + Math.random() * 0.6,
-      col: () => color, w0: 2, w1: 5, h0: 2, h1: 2, d0: 10, d1: 30, t0: 60, t1: 140,
+      a: i => (Math.PI * 2 * i) / n + Math.random() * 0.6,
+      c: () => color, w0: 2, w1: 5, h0: 2, h1: 2, d0: 10, d1: 30, t0: 60, t1: 140,
     });
   }
 
   startCountdown() {
     const txt = this.add.text(W / 2, H / 2 - 30, '', {
-      fontFamily: 'monospace', fontSize: '90px', fontStyle: 'bold', color: '#ffffff',
+      fontFamily: FM, fontSize: '90px', fontStyle: 'bold', color: '#ffffff',
     }).setOrigin(0.5).setDepth(20);
     const steps = [['3','#ff6040',330],['2','#ff9020',440],['1','#ffe060',550],['BRAWL!','#ffffff',880]];
     steps.forEach(([s,c,f],i)=>{
       this.time.delayedCall(i * 900, () => {
         txt.setText(s).setColor(c).setScale(1.8).setAlpha(1);
         this.tweens.add({ targets: txt, scaleX: 1, scaleY: 1, duration: 500, ease: 'Power2.easeOut' });
-        tone(this, f, 'square', 0.12, i === 3 ? 0.28 : 0.14);
+        tone(this, f, SQ, 0.12, i === 3 ? 0.28 : 0.14);
         if (i === steps.length - 1) {
           this.time.delayedCall(600, () => {
             this.tweens.add({ targets: txt, alpha: 0, duration: 280, onComplete: () => txt.destroy() });
@@ -1399,28 +1469,28 @@ class GameScene extends Phaser.Scene {
       return;
     }
     const p = this.pickup;
-    if (!p.plat || !p.plat.hitbox || !p.orb || !p.orb.active) {
+    if (!p.p || !p.p.hitbox || !p.o || !p.o.active) {
       this.stopPickupTweens(p);
-      if (p.orb && p.orb.active) p.orb.destroy();
+      if (p.o && p.o.active) p.o.destroy();
       this.pickup = null;
       this.scheduleNextPickup();
       return;
     }
-    const nx = p.plat.hitbox.x + p.offX, ny = p.plat.hitbox.y - 22;
-    const now = this.time.now, bob = Math.sin(now * p.floatSpd + p.seed) * p.floatAmp;
-    const drift = p.jitterAmp ? Math.sin(now * p.jitterSpd + p.seed * 2.1) * p.jitterAmp : 0;
-    const pulse = 1 + Math.sin(now * p.pulseSpd + p.seed * 1.4) * p.pulseAmp;
-    const glowBeat = Math.sin(now * p.glowSpd + p.seed * 0.8);
-    const ringBeat = Math.sin(now * p.ringSpd + p.seed + 1.2);
-    p.orb.setPosition(nx + drift, ny + bob);
+    const nx = p.p.hitbox.x + p.ox, ny = p.p.hitbox.y - 22, now = this.time.now, i = p.i;
+    const bob = Math.sin(now * i[1] + p.sd) * i[0];
+    const drift = i[10] ? Math.sin(now * i[11] + p.sd * 2.1) * i[10] : 0;
+    const pulse = Math.sin(now * i[3] + p.sd * 1.4);
+    const glowBeat = Math.sin(now * i[3] * 0.7 + p.sd * 0.8);
+    const ringBeat = Math.sin(now * i[3] * 0.8 + p.sd + 1.2);
+    p.o.setPosition(nx + drift, ny + bob);
     p.x = nx; p.y = ny; p.vx = drift; p.vy = bob;
-    if (p.body && p.body.active) p.body.setScale(pulse).setRotation(p.rotAmp ? Math.sin(now * p.rotSpd + p.seed) * p.rotAmp : 0);
-    if (p.glow && p.glow.active) p.glow.setAlpha(p.glowBase + glowBeat * p.glowAmp).setScale(1.02 + glowBeat * 0.08);
-    if (p.halo && p.halo.active) p.halo.setAlpha(p.haloBase + glowBeat * p.haloAmp).setScale(1.08 + glowBeat * 0.12);
-    if (p.ring && p.ring.active) p.ring.setAlpha(p.ringBase + ringBeat * p.ringAmp).setScale(0.98 + ringBeat * 0.06);
-    if ((p.life -= dt) <= 0) {
+    if (p.b && p.b.active) p.b.setScale(1 + pulse * i[2]).setRotation(i[12] ? Math.sin(now * i[13] + p.sd) * i[12] : 0);
+    if (p.g && p.g.active) p.g.setAlpha(i[4] + glowBeat * i[5]).setScale(1.02 + glowBeat * 0.08);
+    if (p.h && p.h.active) p.h.setAlpha(i[6] + glowBeat * i[7]).setScale(1.08 + glowBeat * 0.12);
+    if (p.r && p.r.active) p.r.setAlpha(i[8] + ringBeat * i[9]).setScale(0.98 + ringBeat * 0.06);
+    if ((p.l -= dt) <= 0) {
       this.stopPickupTweens(p);
-      if (p.orb && p.orb.active) p.orb.destroy();
+      if (p.o && p.o.active) p.o.destroy();
       this.pickup = null;
       this.scheduleNextPickup();
     }
@@ -1432,24 +1502,22 @@ class GameScene extends Phaser.Scene {
     const rnd = Math.random();
     const type = rnd<0.30?'recovery':rnd<0.50?'power':rnd<0.70?'speed':rnd<0.88?'regen':'guard';
     const cfg = PICKUP_CFG[type];
-    const spawn = cfg.spawn || PICKUP_SPAWN, idle = cfg.idle || PICKUP_IDLE;
-    const [floatAmp, floatSpd, pulseAmp, pulseSpd, glowBase, glowAmp, haloBase, haloAmp, ringBase, ringAmp, jitterAmp, jitterSpd, rotAmp, rotSpd, peak, popDur] = idle;
+    const spawn = cfg.p || PICKUP_SPAWN, idle = cfg.i || PICKUP_IDLE;
     const ox = pl.hitbox.x + offX, oy = pl.hitbox.y - 22;
-    const orb = this.add.container(ox, oy).setDepth(6);
-    const shell = this.add.container(0, 0).setScale(0.2).setAlpha(0);
-    const halo = this.add.circle(0, 0, 24, cfg.col, 0.08);
-    const glow = this.add.circle(0, 0, 18, cfg.col, 0.18);
-    const ring = this.add.circle(0, 0, 22, cfg.col, 0).setStrokeStyle(2, cfg.col, 0.24);
+    const o = this.add.container(ox, oy).setDepth(6);
+    const s = this.add.container(0, 0).setScale(0.2).setAlpha(0);
+    const h = this.add.circle(0, 0, 24, cfg.col, 0.08);
+    const g = this.add.circle(0, 0, 18, cfg.col, 0.18);
+    const r = this.add.circle(0, 0, 22, cfg.col, 0).setStrokeStyle(2, cfg.col, 0.24);
     const body = this.add.container(0, 0);
     body.add(drawPickupIcon(this, type, cfg.col));
-    shell.add([halo, glow, ring, body]); orb.add(shell);
+    s.add([h, g, r, body]); o.add(s);
     const pickup = {
-      orb, shell, halo, glow, ring, body, type, x: ox, y: oy, vx: 0, vy: 0, plat: pl, offX, life: 5500,
-      seed: Math.random() * Math.PI * 2, floatAmp, floatSpd, pulseAmp, pulseSpd, glowBase, glowAmp, haloBase, haloAmp,
-      ringBase, ringAmp, ringSpd: pulseSpd * 0.8, jitterAmp, jitterSpd, rotAmp, rotSpd,
+      o, s, h, g, r, b: body, t: type, x: ox, y: oy, vx: 0, vy: 0, p: pl, ox: offX, l: 5500,
+      sd: Math.random() * Math.PI * 2, i: idle,
     };
     this.pickup = pickup;
-    this.startPickupSpawnTween(pickup, peak, popDur);
+    this.startPickupSpawnTween(pickup, idle[14], idle[15]);
     const pop = this.add.circle(ox, oy, 10, cfg.col, 0.18).setStrokeStyle(2, 0xffffff, 0.75).setDepth(7);
     fxGone(this, pop, { scaleX: spawn[2], scaleY: spawn[2], alpha: 0, duration: spawn[3] });
     this.pickupBits(ox, oy, cfg.col, spawn[0], 10, spawn[1], 180, 8);
@@ -1459,22 +1527,21 @@ class GameScene extends Phaser.Scene {
     if (!this.pickup) return;
     const dx = p.body.x - this.pickup.x, dy = p.body.y - this.pickup.y;
     if (dx * dx + dy * dy > 24 * 24) return;
-    const pk = this.pickup, { type, x, y, orb } = pk;
+    const pk = this.pickup, { t, x, y, o } = pk;
     const ox = x + pk.vx, oy = y + pk.vy;
     this.stopPickupTweens(pk);
-    if (orb && orb.active) orb.setPosition(ox, oy);
+    if (o && o.active) o.setPosition(ox, oy);
     this.pickup = null;
     this.scheduleNextPickup();
-    const cfg = PICKUP_CFG[type];
-    const take = cfg.take || PICKUP_TAKE, snd = cfg.s;
-    if (orb && orb.active)
-      fxGone(this, orb, { scaleX: 1.14, scaleY: 1.14, alpha: 0, duration: 95, ease: 'Quad.easeOut' });
+    const cfg = PICKUP_CFG[t];
+    const take = cfg.t || PICKUP_TAKE, snd = cfg.s;
+    if (o && o.active)
+      fxGone(this, o, { scaleX: 1.14, scaleY: 1.14, alpha: 0, duration: 95, ease: 'Quad.easeOut' });
     this.pickupBits(ox, oy, cfg.col, take[0], 18, take[1], 250, 8);
     this.pickupFlash(ox, oy, cfg.col);
     showPickupText(this, ox, oy, cfg.txt, cfg.tc);
-    this.pickupSoundHook(type, ox, oy);
     tone(this, snd[0], snd[1], 0.07, snd[2]);
-    if (cfg.shake) this.cameras.main.shake(70, cfg.shake);
+    if (cfg.k) this.cameras.main.shake(70, cfg.k);
     applyPickupToPlayer(p, cfg);
     this.hudDirty = true;
   }
@@ -1489,36 +1556,32 @@ class GameScene extends Phaser.Scene {
     fxGone(this, circ, { scaleX: endScale, scaleY: endScale, alpha: 0, duration: dur });
   }
 
-  pickupTween(cfg, fail) {
-    return fxTween(this, cfg, fail);
-  }
-
   stopPickupTweens(p) {
     if (!p) return;
-    if (p.orb) this.tweens.killTweensOf(p.orb);
-    if (p.shell) this.tweens.killTweensOf(p.shell);
-    if (p.glow) this.tweens.killTweensOf(p.glow);
-    if (p.halo) this.tweens.killTweensOf(p.halo);
-    if (p.ring) this.tweens.killTweensOf(p.ring);
+    if (p.o) this.tweens.killTweensOf(p.o);
+    if (p.s) this.tweens.killTweensOf(p.s);
+    if (p.g) this.tweens.killTweensOf(p.g);
+    if (p.h) this.tweens.killTweensOf(p.h);
+    if (p.r) this.tweens.killTweensOf(p.r);
   }
 
   startPickupSpawnTween(p, peak, popDur) {
-    const sh = p && p.shell;
+    const sh = p && p.s;
     if (!sh || !sh.active) return;
     sh.setScale(0.2).setAlpha(0);
-    this.pickupTween({
+    this.tweens.add({
       targets: sh, scaleX: peak, scaleY: peak, alpha: 1, duration: popDur, ease: 'Back.Out',
       onComplete: () => {
         if (this.pickup !== p || !sh.active) return;
-        this.pickupTween({ targets: sh, scaleX: 1, scaleY: 1, duration: 95, ease: 'Quad.easeOut' }, () => sh.active && sh.setScale(1));
+        this.tweens.add({ targets: sh, scaleX: 1, scaleY: 1, duration: 95, ease: 'Quad.easeOut' });
       },
-    }, () => sh.active && sh.setScale(1).setAlpha(1));
+    });
   }
 
   pickupBits(x, y, col, n, minDist, maxDist, dur, depth) {
     emitRects(this, x, y, n, {
-      col: i => i % 3 ? col : 0xffffff, alpha: 0.95, depth, w0: 3, w1: 5, h0: 3, h1: 5, d0: minDist, d1: maxDist,
-      t0: dur, t1: dur + 60, sx: 0.25, sy: 0.25, ease: 'Quad.easeOut', spin: [-80, 80],
+      c: i => i % 3 ? col : 0xffffff, p: 0.95, z: depth, w0: 3, w1: 5, h0: 3, h1: 5, d0: minDist, d1: maxDist,
+      t0: dur, t1: dur + 60, sx: 0.25, sy: 0.25, e: 'Quad.easeOut', sp: [-80, 80],
     });
   }
 
@@ -1529,45 +1592,6 @@ class GameScene extends Phaser.Scene {
     fxGone(this, core, { scaleX: 1.45, scaleY: 1.45, alpha: 0, duration: 95 });
   }
 
-  pickupSoundHook(type, x, y) {
-    // Placeholder for dedicated pickup collection SFX.
-  }
-
-  /* refreshHudLegacy() {
-    const dots = n => '●'.repeat(n) + '○'.repeat(LIVES - n);
-    const cool = p => p.spCd > 0 ? 'SP ' + Math.ceil(p.spCd / 1000) : 'SP OK';
-    const bufStr = p => { const b=[]; if(p.buffs.power>0)b.push('POW'); if(p.buffs.speed>0)b.push('SPD'); if(p.buffs.regen>0)b.push('REG'); if(p.buffs.guard>0)b.push('GRD'); return b.join(' '); };
-    const p1 = this.players[0], p2 = this.players[1];
-    const frame = this.hudFrame;
-    frame.clear();
-    frame.fillStyle(0x07121c, 0.60);
-    frame.fillRoundedRect(14, 10, 236, 72, 12);
-    frame.fillRoundedRect(W - 250, 10, 236, 72, 12);
-    frame.fillRoundedRect(W / 2 - 74, 10, 148, 34, 10);
-    frame.lineStyle(1, 0x295374, 0.72);
-    frame.strokeRoundedRect(14, 10, 236, 72, 12);
-    frame.strokeRoundedRect(W - 250, 10, 236, 72, 12);
-    frame.strokeRoundedRect(W / 2 - 74, 10, 148, 34, 10);
-    frame.fillStyle(0x0d2131, 0.68);
-    frame.fillRoundedRect(22, 53, 104, 10, 5);
-    frame.fillRoundedRect(W - 126, 53, 104, 10, 5);
-    const dB = (g, p, x) => {
-      g.clear();
-      const c = p._hud.seg >= 7 ? 0x3de8ff : p._hud.seg >= 4 ? 0xffcf45 : 0xff5261;
-      for (let i = 0; i < 10; i++) {
-        g.fillStyle(i < p._hud.seg ? c : 0x1a2a3a, i < p._hud.seg ? 1 : .35);
-        g.fillRect(x + i * 9, 54, 7, 8);
-      }
-    };
-    dB(this.hudBar1, p1, 24); dB(this.hudBar2, p2, W - 121);
-    this.hudP1.setText('P1 ' + p1.char.name + '  ' + dots(p1.lives));
-    this.hudP2.setText('P2 ' + p2.char.name + '  ' + dots(p2.lives));
-    this.hudPct1.setText(p1._hud.pct + '%').setColor(p1._hud.pct >= 150 ? '#ff6d78' : p1._hud.pct >= 80 ? '#ffd25a' : C.p1);
-    this.hudPct2.setText(p2._hud.pct + '%').setColor(p2._hud.pct >= 150 ? '#ff6d78' : p2._hud.pct >= 80 ? '#ffd25a' : C.p2);
-    this.hudS1.setText(cool(p1) + (p1.fatigue > 0 ? '  EXH' : '') + (bufStr(p1) ? '  ' + bufStr(p1) : ''));
-    this.hudS2.setText(cool(p2) + (p2.fatigue > 0 ? '  EXH' : '') + (bufStr(p2) ? '  ' + bufStr(p2) : ''));
-  } */
-
   refreshHud() {
     const dots = n => '●'.repeat(n) + '○'.repeat(LIVES - n);
     const cool = p => p.spCd > 0 ? 'SP ' + Math.ceil(p.spCd / 1000) : 'SP OK';
@@ -1577,7 +1601,7 @@ class GameScene extends Phaser.Scene {
     drawBuffBadges(this.hudBuff1, p1.buffs, 188, 74, 1);
     drawBuffBadges(this.hudBuff2, p2.buffs, W - 188, 74, -1);
     setHudLabel(this.hudP1, 'P1  ' + p1.char.name + '  ' + dots(p1.lives));
-    setHudLabel(this.hudP2, 'P2  ' + p2.char.name + '  ' + dots(p2.lives));
+    setHudLabel(this.hudP2, (this.mode === 'solo' ? 'P2 CPU  ' : 'P2  ') + p2.char.name + '  ' + dots(p2.lives));
     setHudLabel(this.hudPct1, p1._hud.pct + '%', hudPctColor(p1._hud.pct, C.p1));
     setHudLabel(this.hudPct2, p2._hud.pct + '%', hudPctColor(p2._hud.pct, C.p2));
     setHudLabel(this.hudS1, cool(p1) + (p1.fatigue > 0 ? '  EXH' : ''));
@@ -1586,7 +1610,7 @@ class GameScene extends Phaser.Scene {
 }
 
 class EndScene extends Phaser.Scene {
-  constructor() { super('End'); }
+  constructor() { super('E'); }
   init(data) { this.winner = data.winner || 1; this.char = data.char || null; }
   create() {
     bindKeys(this);
@@ -1597,31 +1621,23 @@ class EndScene extends Phaser.Scene {
     const col = this.winner === 1 ? C.p1 : C.p2;
     const ch = this.char;
     if (ch) {
-      // VICTORY CELEBRATION REDESIGN
       const fig = buildFighter(this, W / 2, 344, ch, 1.45);
       fig.setDepth(5);
-      const ttl = addLabel(this, W / 2, 168, ch.name + ' WINS', 52, col, 'center').setOrigin(0.5).setAlpha(0);
-      const sub = addLabel(this, W / 2, 214, 'DOMINATES THE DUNES', 15, C.dim, 'center').setOrigin(0.5).setAlpha(0);
-      this.tweens.add({ targets: fig, y: 196, duration: 280, ease: 'Cubic.easeOut',
-        onComplete: () => this.tweens.add({ targets: fig, angle: fig.scaleX < 0 ? -420 : 420, y: 292, duration: 460, ease: 'Cubic.easeIn',
-          onComplete: () => this.tweens.add({ targets: fig, y: 336, scaleX: fig.scaleX * 1.08, scaleY: 1.34, angle: 0, duration: 120,
-            onComplete: () => this.tweens.add({ targets: fig, y: 320, scaleX: fig.scaleX, scaleY: 1.45, duration: 210, ease: 'Bounce.easeOut',
-              onComplete: () => this.tweens.add({ targets: fig, y: 314, duration: 240, ease: 'Sine.easeInOut', yoyo: true, repeat: -1 }) }) }) }) });
-      this.time.delayedCall(840, () => {
-        this.tweens.add({ targets: [ttl, sub], alpha: 1, duration: 220 });
-        this.cameras.main.shake(150, 0.006);
-      });
+      this.tweens.add({ targets: fig, y: 308, duration: 320, ease: 'Back.Out' });
+      this.tweens.add({ targets: fig, y: 300, duration: 520, ease: 'Sine.easeInOut', yoyo: true, repeat: -1, delay: 360 });
+      this.tweens.add({ targets: fig, angle: 6, duration: 260, ease: 'Sine.easeInOut', yoyo: true, repeat: -1, delay: 360 });
+      addLabelC(this, W / 2, 168, ch.name + ' WINS', 52, col);
+      addLabelC(this, W / 2, 214, 'CHAMPION', 15, C.dim);
+      this.cameras.main.shake(140, 0.0056);
     } else {
-      addLabel(this, W / 2, 220, 'P' + this.winner + ' WINS', 52, col, 'center').setOrigin(0.5);
+      addLabelC(this, W / 2, 220, 'P' + this.winner + ' WINS', 52, col);
     }
-    addLabel(this, W / 2, 400, 'PRESS START  ·  RETURN TO SELECT', 14, C.dim, 'center').setOrigin(0.5);
-    const win = this;
-    [0, 100, 200, 350].forEach((delay, i) => {
-      win.time.delayedCall(300 + delay, () => tone(win, [440, 554, 660, 880][i], 'square', 0.07, i === 3 ? 0.3 : 0.12));
-    });
+    addLabelC(this, W / 2, 400, 'PRESS START', 14, C.dim);
+    tone(this, 660, SQ, 0.08, 0.2);
+    this.time.delayedCall(260, () => tone(this, 880, SQ, 0.08, 0.24));
   }
   update() {
-    if (anyOf(this, START_KEYS)) this.scene.start('Menu');
+    if (anyOf(this, START_KEYS)) this.scene.start('M');
     flush(this);
   }
 }
@@ -1634,7 +1650,7 @@ const config = {
   backgroundColor: '#08111f',
   physics: { default: 'arcade', arcade: { gravity: { y: GRAVITY }, debug: false } },
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  scene: [BootScene, MenuScene, CharacterSelectScene, ControlsScene, CreditsScene, GameScene, EndScene],
+  scene: [MenuScene, CharacterSelectScene, ControlsScene, CreditsScene, GameScene, EndScene],
 };
 
 new Phaser.Game(config);
